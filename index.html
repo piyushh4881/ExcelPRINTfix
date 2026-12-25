@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sheet Press: print Excel on A4</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px system-ui,sans-serif;background:#5d6b66;color:#14231d;display:flex;min-height:100vh}
+aside{width:290px;flex:none;background:#f3f6f4;padding:18px;height:100vh;overflow:auto;position:sticky;top:0}
+h1{font-size:20px;margin:0 0 4px;color:#14633f}
+label{display:block;margin-top:12px;font-weight:600}
+select,input[type=number],input[type=file]{width:100%;padding:6px;margin-top:4px;font:inherit}
+.ck{font-weight:400}.ck input{margin-right:6px}
+button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:4px;background:#14633f;color:#fff;font:600 15px system-ui;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+main{flex:1;padding:20px;overflow:auto}
+#msg{color:#fff;text-align:center;margin:40px 10px}
+.wrap{margin:0 auto 20px;width:max-content}
+.page{background:#fff;overflow:hidden;position:relative;color:#000;box-shadow:0 3px 14px #0005}
+.area{position:absolute;overflow:hidden}
+.area table,#measure table{border-collapse:collapse;table-layout:fixed;transform-origin:0 0}
+td{padding:1px 3px;line-height:1.2;overflow:hidden;white-space:pre}
+.wr td{white-space:pre-wrap;overflow-wrap:anywhere}
+#measure{position:absolute;left:-99999px;top:0;visibility:hidden}
+.num{position:absolute;bottom:2mm;width:100%;text-align:center;font-size:9pt}
+@media(max-width:700px){body{display:block}aside{width:100%;height:auto;position:static}}
+@media print{
+ body{display:block;background:#fff}
+ aside,#msg,#measure{display:none}
+ main{padding:0;overflow:visible}
+ .wrap{margin:0;zoom:1!important;break-after:page}
+ .wrap:last-child{break-after:auto}
+ .page{box-shadow:none}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.row{display:flex;gap:6px}.row>*{min-width:0;flex:1}
+input[type=text]{width:100%;padding:6px;margin-top:4px;font:inherit}
+button.alt{background:#fff;color:#14633f;border:1px solid #14633f;padding:9px 4px;margin-top:6px;font-size:13px}
+ol{padding-left:18px}details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid #e8a200;outline-offset:2px}
+#zl{color:#fff;text-align:center;margin:0}
+.head{position:absolute;width:100%;text-align:center;font-weight:700;font-size:12pt;white-space:nowrap;overflow:hidden}
+.mono .area{filter:grayscale(1)}
+@media print{#zl{display:none}.safari .wrap{zoom:.93!important}}
+</style>
+<style id="paper"></style>
+</head>
+<body>
+<aside>
+<h1>Sheet Press</h1>
+<div>Your file stays in this browser.</div>
+<ol><li>Open your Excel file</li><li>Pick a ready-made layout</li><li>Check the preview, then print</li></ol>
+<label>Excel file (.xlsx or .xlsm)<input type="file" id="file" accept=".xlsx,.xlsm"></label>
+<label>Sheet<select id="sheet"></select></label>
+<label>Ready-made layouts</label>
+<div class="row"><button type="button" class="alt" data-preset="report" title="All borders, fit page width, repeat heading row">Table report</button><button type="button" class="alt" data-preset="one" title="Shrink the whole sheet onto one page">One page</button><button type="button" class="alt" data-preset="big" title="Actual size, columns continue on more pages">Large text</button></div>
+<label>Paper<select id="size"><option value="210,297,A4">A4</option><option value="297,420,A3">A3</option><option value="215.9,279.4,letter">Letter</option></select></label>
+<label>Orientation<select id="orient"><option value="auto">Automatic</option><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
+<label>Scaling<select id="scale"><option value="width">Fit all columns on one page width</option><option value="page">Fit whole sheet on one page</option><option value="none">Actual size</option></select></label>
+<label>Margins (mm)<input type="number" id="margin" value="10" min="5" max="30"></label>
+<label>Borders<select id="border"><option value="all">All cells</option><option value="file">Only borders saved in Excel</option><option value="none">No borders</option></select></label>
+<label>Text alignment<select id="align"><option value="">Same as Excel</option><option>left</option><option>center</option><option>right</option></select></label>
+<label>Repeat top rows on every page<input type="number" id="repeat" value="0" min="0" max="20"></label>
+<div class="row"><label>From row<input type="number" id="r1" min="1" placeholder="first"></label><label>To row<input type="number" id="r2" min="1" placeholder="last"></label></div>
+<div class="row"><label>From column<input type="text" id="c1" placeholder="A"></label><label>To column<input type="text" id="c2" placeholder="last"></label></div>
+<label>Page heading (optional)<input type="text" id="heading" placeholder="Shown on every page"></label>
+<label class="ck"><input type="checkbox" id="mono">Black and white</label>
+<label class="ck"><input type="checkbox" id="wrap" checked>Wrap long text</label>
+<label class="ck"><input type="checkbox" id="center" checked>Center on page</label>
+<label class="ck"><input type="checkbox" id="pnum" checked>Page numbers</label>
+<button type="button" id="reset" class="alt">Reset all settings</button>
+<button id="print" disabled>Print or save as PDF (⌘P)</button>
+<details><summary>Printing on a Mac</summary><p><b>Chrome:</b> choose A4, the orientation shown above the preview, Scale 100%, and turn on Background graphics.</p><p><b>Safari:</b> choose A4 and the same orientation, turn on Print backgrounds and turn off Print headers and footers.</p><p><b>PDF:</b> Chrome: set Destination to Save as PDF. Safari: use the PDF menu.</p><p>⌘O opens a file.</p></details>
+</aside>
+<main><label id="zl">Preview zoom <input type="range" id="zoom" min="40" max="200" value="100"></label><div id="msg" role="status" aria-live="polite">Choose an Excel file, or drop it anywhere on this page.</div><div id="pages"></div></main>
+<div id="measure"></div>
+<script>
+const $=id=>document.getElementById(id), MM=96/25.4;
+let book=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const THEME=['FFFFFF','000000','EEECE1','1F497D','4F81BD','C0504D','9BBB59','8064A2','4BACC6','F79646'];
+function color(c){
+  if(!c)return null;
+  if(c.argb)return '#'+c.argb.slice(-6);
+  if(c.theme==null||!THEME[c.theme])return null;
+  const t=c.tint||0;
+  return '#'+THEME[c.theme].match(/../g).map(h=>{let v=parseInt(h,16);v=t<0?v*(1+t):v+(255-v)*t;return Math.round(v).toString(16).padStart(2,'0')}).join('');
+}
+function text(cell){
+  let v=cell.value;
+  if(v&&typeof v==='object'&&('formula' in v||'sharedFormula' in v))v=v.result;
+  if(v==null)return '';
+  if(v instanceof Date)v=v.getTime()/864e5+25569;
+  if(typeof v==='number'){
+    try{return XLSX.SSF.format(cell.numFmt||'General',v)}catch(e){return String(Math.round(v*100)/100)}
+  }
+  if(typeof v==='object'){
+    if(v.richText)return v.richText.map(r=>r.text).join('');
+    return String(v.text??v.error??'');
+  }
+  return String(v);
+}
+const col=n=>n?col(Math.floor((n-1)/26))+String.fromCharCode(65+(n-1)%26):'';
+function num(a){let n=0;for(const ch of a)n=n*26+ch.charCodeAt(0)-64;return n}
+
+// Small built-in .xlsx reader: unzip with the browser, parse the XML
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();
+  let e=buf.byteLength-22;
+  while(e>0&&v.getUint32(e,true)!==0x06054b50)e--;
+  let p=v.getUint32(e+16,true);const files={};
+  for(let i=v.getUint16(e+10,true);i>0;i--){
+    const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),n=v.getUint16(p+28,true),lo=v.getUint32(p+42,true);
+    const name=td.decode(u.subarray(p+46,p+46+n)),start=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);
+    files[name]={method,data:u.subarray(start,start+size)};
+    p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return async name=>{
+    const f=files[name];if(!f)return null;
+    const s=new Blob([f.data]).stream();
+    const t=await new Response(f.method?s.pipeThrough(new DecompressionStream('deflate-raw')):s).text();
+    return new DOMParser().parseFromString(t,'application/xml');
+  };
+}
+const tags=(n,t)=>n?[...n.getElementsByTagNameNS('*',t)]:[];
+const tag=(n,t)=>tags(n,t)[0];
+const at=(n,a)=>n?.getAttribute(a);
+const on=(n,t)=>{const x=tag(n,t);return !!x&&at(x,'val')!=='0'&&at(x,'val')!=='none'};
+const rgb=n=>!n?null:at(n,'rgb')?{argb:at(n,'rgb')}:at(n,'theme')!=null?{theme:+at(n,'theme'),tint:+at(n,'tint')||0}:null;
+const strOf=n=>tags(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+
+async function openBook(buf){
+  const get=await unzip(buf);
+  const wx=await get('xl/workbook.xml'), rels=await get('xl/_rels/workbook.xml.rels');
+  const paths={};
+  tags(rels,'Relationship').forEach(r=>{const t=at(r,'Target');paths[at(r,'Id')]=t[0]==='/'?t.slice(1):'xl/'+t});
+  const shared=tags(await get('xl/sharedStrings.xml'),'si').map(strOf);
+  const st=await get('xl/styles.xml');
+  const list=(a,b)=>tags(tag(st,a),b);
+  const codes={};
+  list('numFmts','numFmt').forEach(n=>codes[at(n,'numFmtId')]=at(n,'formatCode'));
+  const fonts=list('fonts','font').map(f=>({name:at(tag(f,'name'),'val'),size:+at(tag(f,'sz'),'val')||11,bold:on(f,'b'),italic:on(f,'i'),underline:on(f,'u'),color:rgb(tag(f,'color'))}));
+  const fills=list('fills','fill').map(f=>({pattern:at(tag(f,'patternFill'),'patternType'),fgColor:rgb(tag(f,'fgColor'))}));
+  const borders=list('borders','border').map(b=>{
+    const o={};
+    for(const side of ['top','right','bottom','left']){
+      const x=tag(b,side)||tag(b,side==='left'?'start':side==='right'?'end':side);
+      if(at(x,'style'))o[side]={style:at(x,'style'),color:rgb(tag(x,'color'))};
+    }
+    return o;
+  });
+  const styles=list('cellXfs','xf').map(x=>{
+    const id=+at(x,'numFmtId'),a=tag(x,'alignment');
+    return {numFmt:codes[id]??id,font:fonts[+at(x,'fontId')],fill:fills[+at(x,'fillId')],border:borders[+at(x,'borderId')],
+      alignment:{horizontal:at(a,'horizontal'),vertical:at(a,'vertical')}};
+  });
+  const sheets=tags(wx,'sheet').map(s=>({name:at(s,'name'),hidden:!!at(s,'state'),path:paths[s.getAttribute('r:id')]}));
+  const active=+at(tag(wx,'workbookView'),'activeTab')||0;
+  return {
+    worksheets:sheets,active:sheets[active]?.name,
+    async getWorksheet(name){
+      const x=await get(sheets.find(s=>s.name===name).path);
+      const cells=new Map(),rows={},cols={};
+      const defH=+at(tag(x,'sheetFormatPr'),'defaultRowHeight')||15;
+      tags(x,'col').forEach(c=>{for(let i=+at(c,'min');i<=Math.min(+at(c,'max'),+at(c,'min')+500);i++)cols[i]={width:+at(c,'width'),hidden:at(c,'hidden')==='1'}});
+      for(const row of tags(x,'row')){
+        const r=+at(row,'r');
+        rows[r]={height:+at(row,'ht')||defH,hidden:at(row,'hidden')==='1'};
+        for(const c of tags(row,'c')){
+          const [,letters]=at(c,'r').match(/([A-Z]+)/),type=at(c,'t'),raw=tag(c,'v')?.textContent;
+          let value=null;
+          if(type==='inlineStr')value=strOf(c);
+          else if(raw!=null)value=type==='s'?shared[+raw]:type==='b'?(raw==='1'?'TRUE':'FALSE'):type==='str'||type==='e'?raw:+raw;
+          cells.set(r+','+num(letters),{value,...styles[+at(c,'s')||0]});
+        }
+      }
+      return {
+        cells,
+        getCell:(r,c)=>cells.get(r+','+c)||{value:null},
+        getRow:r=>rows[r]||{height:defH},
+        getColumn:c=>cols[c]||{},
+        model:{merges:tags(x,'mergeCell').map(m=>at(m,'ref'))}
+      };
+    }
+  };
+}
+
+function read(ws){
+  const full=[],boxed=new Set();
+  let C=0;
+  for(const [key,cell] of ws.cells){
+    const [r,c]=key.split(',').map(Number);
+    if(text(cell)!=='')full.push([r,c]);
+    const b=cell.border||{};
+    if(b.top||b.bottom||b.left||b.right)boxed.add(r);
+  }
+  full.sort((a,b)=>a[0]-b[0]);
+  let R=0,skipped=0;
+  for(const [r,c] of full){
+    if(skipped||(R&&r-R>200)){skipped++;continue}
+    R=r;C=Math.max(C,c);
+  }
+  while(boxed.has(R+1))R++;
+  const merges=ws.model.merges.map(m=>{
+    const [,a,b,c,d]=m.match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/);
+    return {r1:+b,c1:num(a),r2:+d,c2:num(c)};
+  }).filter(m=>m.r1<=R);
+  merges.forEach(m=>{R=Math.max(R,m.r2);C=Math.max(C,m.c2)});
+  const rows=[],cols=[];
+  for(let r=1;r<=R;r++)if(!ws.getRow(r).hidden)rows.push(r);
+  for(let c=1;c<=C;c++)if(!ws.getColumn(c).hidden)cols.push(c);
+  const widths=cols.map(c=>Math.round((ws.getColumn(c).width||8.43)*7+5));
+  const lo=+$('r1').value||1, hi=+$('r2').value||Infinity;
+  const letter=id=>{const v=$(id).value.trim().toUpperCase();return /^[A-Z]+$/.test(v)?num(v):0};
+  const a=letter('c1')||1, z=letter('c2')||Infinity;
+  const keep=cols.map((c,i)=>[c,widths[i]]).filter(([c])=>c>=a&&c<=z);
+  return {ws,merges,rows:rows.filter(r=>r>=lo&&r<=hi),cols:keep.map(k=>k[0]),widths:keep.map(k=>k[1]),skipped};
+}
+
+function css(cell,scale){
+  const f=cell.font||{},a=cell.alignment||{},v=cell.value;
+  const n=typeof v==='number'||v instanceof Date||typeof v?.result==='number';
+  let h=$('align').value||a.horizontal||(n?'right':'left');
+  if(h==='centerContinuous')h='center';
+  let s=`text-align:${h};vertical-align:${a.vertical==='top'?'top':a.vertical==='middle'?'middle':'bottom'};font-family:'${esc(f.name||'Calibri')}',Carlito,Arial;font-size:${f.size||11}pt;`;
+  if(f.bold)s+='font-weight:bold;';
+  if(f.italic)s+='font-style:italic;';
+  if(f.underline)s+='text-decoration:underline;';
+  if(color(f.color))s+=`color:${color(f.color)};`;
+  if(cell.fill?.pattern==='solid'&&color(cell.fill.fgColor))s+=`background:${color(cell.fill.fgColor)};`;
+  const mode=$('border').value, min=Math.max(1,.8/scale);
+  if(mode!=='none')for(const side of ['top','right','bottom','left']){
+    const b=cell.border?.[side];
+    if(b?.style){
+      const w=/thick/.test(b.style)?3:/medium/.test(b.style)?2:1;
+      const st=b.style==='double'?'double':/dot|hair/.test(b.style)?'dotted':/dash/i.test(b.style)?'dashed':'solid';
+      s+=`border-${side}:${st==='double'?3:w*min}px ${st} ${color(b.color)||'#000'};`;
+    }else if(mode==='all')s+=`border-${side}:${min}px solid #000;`;
+  }
+  return s;
+}
+
+function table(d,rows,cis,heights,scale){
+  let h=`<table style="width:${cis.reduce((t,i)=>t+d.widths[i],0)}px"><colgroup>${cis.map(i=>`<col style="width:${d.widths[i]}px">`).join('')}</colgroup>`;
+  const done=new Set();
+  for(const r of rows){
+    h+=`<tr style="height:${heights[r]}px">`;
+    for(const i of cis){
+      const c=d.cols[i];
+      if(done.has(r+','+c))continue;
+      let src=d.ws.getCell(r,c),span='',first=true;
+      const m=d.merges.find(m=>r>=m.r1&&r<=m.r2&&c>=m.c1&&c<=m.c2);
+      if(m){
+        const rs=rows.filter(x=>x>=m.r1&&x<=m.r2), cs=cis.map(x=>d.cols[x]).filter(x=>x>=m.c1&&x<=m.c2);
+        rs.forEach(x=>cs.forEach(y=>done.add(x+','+y)));
+        src=d.ws.getCell(m.r1,m.c1);
+        span=` rowspan="${rs.length}" colspan="${cs.length}"`;
+      }
+      h+=`<td${span} style="${css(src,scale)}">${first?esc(text(src)):''}</td>`;
+    }
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+
+function chunk(items,size,limit){
+  const out=[[]];let used=0;
+  for(const x of items){
+    if(used+size(x)>limit&&out.at(-1).length){out.push([]);used=0}
+    out.at(-1).push(x);used+=size(x);
+  }
+  return out;
+}
+
+async function render(){
+  if(!book)return;
+  const ws=await book.getWorksheet($('sheet').value), d=read(ws);
+  $('pages').innerHTML='';
+  if(!d.rows.length||!d.cols.length){$('msg').hidden=false;$('msg').textContent='Nothing to print. Choose another sheet or clear the row and column boxes.';$('print').disabled=true;return}
+  const [pw,ph,name]=$('size').value.split(',');
+  const total=d.widths.reduce((a,b)=>a+b,0);
+  let o=$('orient').value;
+  if(o==='auto')o=total>(pw-20)*MM*1.15?'l':'p';
+  const W=o==='l'?+ph:+pw, H=o==='l'?+pw:+ph;
+  const m=Math.min(30,Math.max(5,+$('margin').value||10));
+  const foot=$('pnum').checked?5:0;
+  const title=$('heading').value.trim(), top=title?8:0;
+  const aw=(W-2*m)*MM, ah=(H-2*m-foot-top)*MM-4;
+  $('paper').textContent=`@page{size:${W}mm ${H}mm;margin:0}`;
+  $('pages').className=($('wrap').checked?'wr':'')+($('mono').checked?' mono':'');
+  $('measure').className=$('pages').className;
+  const base={};
+  d.rows.forEach(r=>base[r]=Math.round((ws.getRow(r).height||15)*4/3));
+  const mode=$('scale').value;
+  let scale=mode==='none'?1:Math.min(1,(aw-4)/total);
+  const all=d.cols.map((_,i)=>i);
+  $('measure').innerHTML=table(d,d.rows,all,base,scale);
+  const heights={};
+  [...$('measure').querySelectorAll('tr')].forEach((tr,i)=>heights[d.rows[i]]=tr.getBoundingClientRect().height||base[d.rows[i]]);
+  const tall=d.rows.reduce((t,r)=>t+heights[r],0);
+  if(mode==='page')scale=Math.min(scale,ah/(tall+4));
+  const n=Math.min(Math.max(0,+$('repeat').value||0),d.rows.length-1);
+  const head=d.rows.slice(0,n), headH=head.reduce((t,r)=>t+heights[r],0);
+  const rowSets=mode==='page'?[d.rows.slice(n)]:chunk(d.rows.slice(n),r=>heights[r],ah/scale-headH);
+  const colSets=mode==='none'?chunk(all,i=>d.widths[i],aw-4):[all];
+  const count=rowSets.length*colSets.length;
+  let p=0;
+  for(const cs of colSets)for(const rs of rowSets){
+    const w=cs.reduce((t,i)=>t+d.widths[i],0)*scale+2;
+    const left=m*MM+($('center').checked?Math.max(0,(aw-w)/2):0);
+    $('pages').insertAdjacentHTML('beforeend',`<div class="wrap"><div class="page" style="width:${W}mm;height:${H-.5}mm">${title?`<div class="head" style="top:${m}mm">${esc(title)}</div>`:''}<div class="area" style="left:${left}px;top:${m+top}mm;width:${Math.min(w+2,aw)}px;height:${ah}px">${table(d,[...head,...rs],cs,heights,scale)}</div>${foot?`<div class="num">Page ${++p} of ${count}</div>`:''}</div></div>`);
+    $('pages').lastChild.querySelector('table').style.transform=`scale(${scale})`;
+  }
+  $('measure').innerHTML='';
+  $('msg').hidden=false;
+  $('msg').textContent=`${count} page${count>1?'s':''}, ${name} ${o==='l'?'landscape':'portrait'}, ${Math.round(scale*100)}% size`+(d.skipped?`. Skipped ${d.skipped} stray cell(s) far below the data`:'');
+  $('print').disabled=false;
+  fit();
+}
+function fit(){
+  const avail=document.querySelector('main').clientWidth-40;
+  document.querySelectorAll('.wrap').forEach(w=>{w.style.zoom=1;w.style.zoom=Math.min(1,avail/w.offsetWidth)*$('zoom').value/100});
+}
+async function load(f){
+  if(!f)return;
+  $('msg').hidden=false;$('msg').textContent='Reading file…';
+  $('pages').innerHTML='';book=null;$('print').disabled=true;
+  try{
+    const wb=await openBook(await f.arrayBuffer());
+    book=wb;
+    $('sheet').innerHTML=wb.worksheets.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}${s.hidden?' (hidden)':''}</option>`).join('');
+    $('sheet').value=wb.active;
+    document.title=f.name.replace(/\.\w+$/,'');
+    await render();
+  }catch(e){
+    console.error(e);
+    $('msg').textContent='Could not open this file. Save it in Excel as .xlsx without a password, then choose it again.';
+  }
+}
+$('file').onchange=e=>load(e.target.files[0]);
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
+const controls=[...document.querySelectorAll('aside select:not(#sheet),aside input:not([type=file])')];
+const clearRange=()=>['r1','r2','c1','c2'].forEach(id=>$(id).value='');
+function defaults(){
+  controls.forEach(el=>{
+    if(el.type==='checkbox')el.checked=el.defaultChecked;
+    else if(el.tagName==='SELECT')el.selectedIndex=0;
+    else el.value=el.defaultValue;
+  });
+}
+controls.forEach(el=>el.onchange=()=>{render()});
+$('sheet').onchange=()=>{clearRange();render()};
+$('reset').onclick=()=>{defaults();$('zoom').value=100;render();$('msg').hidden=false;if(!book)$('msg').textContent='Settings reset. Choose an Excel file.'};
+const PRESETS={report:{repeat:1},one:{scale:'page',margin:5},big:{scale:'none',repeat:1}};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  defaults();
+  for(const [k,v] of Object.entries(PRESETS[b.dataset.preset]))$(k).value=v;
+  render();
+});
+$('zoom').oninput=fit;
+if(/^((?!chrome|android).)*safari/i.test(navigator.userAgent))document.body.classList.add('safari');
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='o'){e.preventDefault();$('file').click()}});
+$('print').onclick=()=>window.print();
+addEventListener('resize',fit);
+</script>
+</body>
+</html>
