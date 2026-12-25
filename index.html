@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sheet Press — Excel Print Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --accent:#14633f;
+  --accent-hover:#0f4d31;
+  --accent-soft:#e6f4ed;
+  --accent-ring:#14633f44;
+  --bg:#4e5c57;
+  --panel:#f5f7f6;
+  --card:#ffffff;
+  --ink:#14231d;
+  --muted:#5a6b64;
+  --border:#d5deda;
+  --border-strong:#b8c7c0;
+  --radius:10px;
+  --radius-sm:7px;
+  --shadow:0 6px 24px rgba(0,0,0,.22);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font:13.5px/1.4 'Inter','Noto Sans Gujarati','Noto Sans Devanagari',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  display:flex;
+  min-height:100vh;
+  overflow:hidden;
+}
+
+/* Sidebar */
+aside{
+  width:348px;
+  flex:none;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  z-index:20;
+}
+.aside-top{
+  padding:14px 16px 12px;
+  background:var(--card);
+  border-bottom:1px solid var(--border);
+  flex:none;
+}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-icon{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;
+}
+h1{font-size:17px;margin:0;color:var(--accent);letter-spacing:-.02em;line-height:1.1}
+.sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* Language Switcher */
+.lang-sw{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:3px;
+  background:#e8eeeb;padding:3px;border-radius:8px;margin-top:10px;
+}
+.lang-btn{
+  border:0;background:transparent;color:var(--muted);
+  font:600 12px 'Inter','Noto Sans Gujarati','Noto Sans Devanagari',system-ui,sans-serif;
+  padding:6px 4px;border-radius:6px;cursor:pointer;transition:.15s;margin:0;
+}
+.lang-btn:hover{color:var(--ink)}
+.lang-btn.active{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+.aside-scroll{
+  flex:1;overflow-y:auto;padding:12px 14px 20px;
+  display:flex;flex-direction:column;gap:10px;
+}
+
+/* Cards & Controls */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:10px 11px;
+}
+.sec-lbl{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--muted);margin-bottom:7px;
+}
+.file-row{display:flex;gap:6px;align-items:center}
+.file-btn{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--accent-soft);color:var(--accent);
+  border:1.5px dashed var(--accent);border-radius:var(--radius-sm);
+  padding:8px 10px;font-weight:600;font-size:12.5px;cursor:pointer;transition:.15s;
+  text-align:center;
+}
+.file-btn:hover{background:#d7ede2}
+.file-btn input{display:none}
+.file-name{
+  font-size:11.5px;color:var(--muted);margin-top:5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+select,input[type=number],input[type=text]{
+  width:100%;padding:7px 9px;font:inherit;font-size:12.5px;
+  border:1px solid var(--border-strong);border-radius:var(--radius-sm);
+  background:#fff;color:var(--ink);
+}
+select:focus,input[type=number]:focus,input[type=text]:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring);
+}
+
+/* One-click Pills */
+.pills{display:flex;flex-wrap:wrap;gap:4px}
+.pills.g2{display:grid;grid-template-columns:repeat(2,1fr)}
+.pills.g3{display:grid;grid-template-columns:repeat(3,1fr)}
+.pills.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.pill{
+  border:1px solid var(--border-strong);background:#fff;color:var(--ink);
+  border-radius:var(--radius-sm);padding:6px 6px;font:500 11.5px/1.2 inherit;
+  cursor:pointer;transition:.12s;text-align:center;margin:0;
+  display:flex;align-items:center;justify-content:center;gap:4px;min-height:30px;
+}
+.pill:hover{border-color:var(--accent);background:#f7fbf9}
+.pill.active{
+  background:var(--accent);color:#fff;border-color:var(--accent);
+  font-weight:600;box-shadow:0 1px 4px rgba(20,99,63,.28);
+}
+.preset{
+  flex-direction:column;padding:7px 6px;gap:2px;font-weight:600;font-size:11.5px;
+}
+.preset small{font-weight:400;font-size:9.5px;opacity:.78}
+
+/* Compact stepper */
+.stepper{display:flex;align-items:center;gap:4px;margin-top:6px}
+.stepper button{
+  width:28px;height:28px;padding:0;margin:0;flex:none;
+  border:1px solid var(--border-strong);background:#fff;color:var(--ink);
+  border-radius:6px;font-weight:700;font-size:14px;cursor:pointer;
+}
+.stepper button:hover{border-color:var(--accent);color:var(--accent)}
+.stepper input{text-align:center;padding:4px;width:58px;flex:none}
+.stepper span{font-size:11.5px;color:var(--muted);flex:1;text-align:right}
+
+/* Repeat rows inline */
+.rep-row{display:grid;grid-template-columns:repeat(4,1fr) 54px;gap:4px;align-items:center}
+.rep-row input{padding:5px 4px;text-align:center}
+
+/* Toggle chips */
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{
+  border:1px solid var(--border-strong);background:#fff;color:var(--ink);
+  border-radius:999px;padding:5px 9px;font:500 11.5px/1.2 inherit;
+  cursor:pointer;transition:.12s;display:inline-flex;align-items:center;gap:4px;margin:0;
+}
+.chip:hover{border-color:var(--accent)}
+.chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--border-strong)}
+.chip.active .dot{background:var(--accent)}
+
+/* Advanced collapsible */
+details{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 11px}
+summary{cursor:pointer;font-weight:700;font-size:12px;color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'▾';color:var(--muted);font-size:12px;transition:.15s}
+details[open] summary::after{transform:rotate(180deg)}
+.adv-body{margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini-lbl{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px;display:block}
+.help-p{margin:4px 0;font-size:11.5px;color:var(--muted);line-height:1.45}
+
+/* Sidebar footer CTA */
+.aside-foot{
+  padding:10px 14px 12px;background:var(--card);
+  border-top:1px solid var(--border);display:flex;gap:8px;flex:none;
+}
+.btn-print{
+  flex:1;background:var(--accent);color:#fff;border:0;border-radius:var(--radius-sm);
+  padding:11px 12px;font:600 13.5px inherit;cursor:pointer;transition:.15s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-print:hover:not(:disabled){background:var(--accent-hover)}
+.btn-print:disabled{opacity:.45;cursor:default}
+.btn-reset{
+  background:#fff;color:var(--muted);border:1px solid var(--border-strong);
+  border-radius:var(--radius-sm);padding:0 12px;font:600 12px inherit;cursor:pointer;
+}
+.btn-reset:hover{color:var(--ink);border-color:var(--ink)}
+
+/* Main Workspace */
+main{
+  flex:1;height:100vh;display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+.toolbar{
+  background:rgba(24,36,31,.92);backdrop-filter:blur(8px);
+  color:#fff;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.12);z-index:10;flex:none;
+}
+.tb-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.status-badge{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;
+  white-space:nowrap;
+}
+.tb-btn{
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);
+  border-radius:6px;padding:4px 9px;font:500 12px inherit;cursor:pointer;transition:.12s;
+}
+.tb-btn:hover:not(:disabled){background:rgba(255,255,255,.22)}
+.tb-btn.active{background:var(--accent);border-color:#2ea36e}
+.tb-btn:disabled{opacity:.4;cursor:default}
+.pg-jump{
+  width:46px!important;padding:3px 4px!important;text-align:center;
+  background:rgba(255,255,255,.14)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.25)!important;border-radius:5px!important;font-size:12px!important;
+}
+.zoom-wrap{display:flex;align-items:center;gap:6px;font-size:12px}
+.zoom-wrap input[type=range]{width:92px;accent-color:#34b87d;cursor:pointer}
+
+.viewport{
+  flex:1;overflow:auto;padding:22px 20px 40px;position:relative;
+}
+#empty{
+  max-width:460px;margin:10vh auto 0;background:rgba(255,255,255,.96);
+  border-radius:16px;padding:28px 26px;text-align:center;box-shadow:var(--shadow);
+}
+#empty .drop-ico{
+  width:56px;height:56px;border-radius:14px;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;margin:0 auto 12px;font-size:26px;font-weight:700;
+}
+#empty h2{margin:0 0 6px;font-size:18px;color:var(--ink)}
+#empty p{margin:0 0 16px;color:var(--muted);font-size:13px}
+#empty .cta{
+  display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;
+  padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;
+}
+#empty .cta input{display:none}
+#empty .err{color:#b42318;background:#fef3f2;border:1px solid #fecdca;padding:8px 10px;border-radius:8px;margin-top:12px;font-size:12.5px}
+
+/* Pages Canvas */
+#pages{display:flex;flex-direction:column;align-items:center;gap:22px}
+#pages.grid-view{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px}
+.wrap{width:max-content;position:relative}
+.page-tag{
+  font-size:11px;font-weight:600;color:rgba(255,255,255,.85);
+  margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;
+}
+.page{
+  background:#fff;overflow:hidden;position:relative;color:#000;
+  box-shadow:var(--shadow);border-radius:2px;
+}
+.area{position:absolute;overflow:hidden}
+.area table,#measure table{border-collapse:collapse;table-layout:fixed;transform-origin:0 0}
+td,th.xlh{padding:1px 3px;line-height:1.22;overflow:hidden;white-space:pre}
+th.xlh{
+  background:#eef2f0;color:#4a5a53;font:600 9pt/1.2 'Inter',system-ui,sans-serif;
+  text-align:center;border:1px solid #bcc7c2;user-select:none;
+}
+.wr td{white-space:pre-wrap;overflow-wrap:anywhere}
+.mono .area{filter:grayscale(1) contrast(1.06)}
+.draft .area{opacity:.82}
+.draft td{border-color:#888!important}
+.head{
+  position:absolute;left:0;width:100%;text-align:center;font-weight:700;
+  font-size:11.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10mm;
+}
+.foot-line{
+  position:absolute;bottom:2.2mm;left:0;width:100%;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 10mm;font-size:8.5pt;color:#333;
+}
+.foot-line.only-num{justify-content:center}
+#measure{position:absolute;left:-99999px;top:0;visibility:hidden}
+
+/* Drag overlay */
+#drop-ov{
+  position:fixed;inset:0;background:rgba(20,99,63,.86);z-index:100;
+  display:none;place-items:center;color:#fff;text-align:center;
+  border:6px dashed #fff;margin:10px;border-radius:16px;pointer-events:none;
+}
+#drop-ov.show{display:grid}
+#drop-ov div{font-size:22px;font-weight:700}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:18px;right:18px;background:#14231d;color:#fff;
+  padding:9px 14px;border-radius:8px;font-size:12.5px;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:50;
+}
+#toast.show{opacity:1;transform:translateY(0)}
+
+:focus-visible{outline:3px solid #e8a200;outline-offset:2px}
+
+/* Responsive */
+@media(max-width:860px){
+  body{display:block;overflow:auto;height:auto}
+  aside{width:100%;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+  .aside-scroll{max-height:none;overflow:visible}
+  main{height:auto;min-height:70vh;overflow:visible}
+  .viewport{overflow:auto}
+}
+
+/* Print output: zero chrome */
+@media print{
+  body{display:block;background:#fff;overflow:visible;height:auto}
+  aside,.toolbar,#empty,#measure,#drop-ov,#toast,.page-tag{display:none!important}
+  main{height:auto;overflow:visible;display:block}
+  .viewport{padding:0;overflow:visible}
+  #pages,#pages.grid-view{display:block}
+  .wrap{margin:0!important;zoom:1!important;break-after:page;page-break-after:always;display:block!important}
+  .wrap:last-child{break-after:auto;page-break-after:auto}
+  .page{box-shadow:none;border-radius:0}
+  .safari .wrap{zoom:.94!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<style id="paper"></style>
+</head>
+<body>
+
+<aside>
+  <div class="aside-top">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-icon">SP</div>
+        <div>
+          <h1 data-i18n="title">Sheet Press</h1>
+          <div class="sub" data-i18n="subtitle">100% private • stays in browser</div>
+        </div>
+      </div>
+    </div>
+    <div class="lang-sw" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="gu">ગુજરાતી</button>
+      <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+    </div>
+  </div>
+
+  <div class="aside-scroll">
+    <!-- File & Sheet -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secFile">Excel File & Sheet</span></div>
+      <div class="file-row">
+        <label class="file-btn">
+          <span data-i18n="chooseFile">📂 Open .xlsx / .xlsm</span>
+          <input type="file" id="file" accept=".xlsx,.xlsm">
+        </label>
+      </div>
+      <div class="file-name" id="fileName" data-i18n="noFile">No file loaded yet</div>
+      <div style="margin-top:8px">
+        <label class="mini-lbl" for="sheet" data-i18n="lblSheet">Active Sheet</label>
+        <select id="sheet"><option value="" data-i18n="noSheet">—</option></select>
+      </div>
+    </div>
+
+    <!-- Quick Presets -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secPresets">One-Click Presets</span></div>
+      <div class="pills g2">
+        <button type="button" class="pill preset" data-preset="report">
+          <span data-i18n="preReport">Table Report</span>
+          <small data-i18n="preReportSub">Borders • Fit W • Row 1</small>
+        </button>
+        <button type="button" class="pill preset" data-preset="one">
+          <span data-i18n="preOne">Fit 1 Page</span>
+          <small data-i18n="preOneSub">All on 1 • Narrow</small>
+        </button>
+        <button type="button" class="pill preset" data-preset="wide">
+          <span data-i18n="preWide">Wide Sheet</span>
+          <small data-i18n="preWideSub">Landscape • Narrow</small>
+        </button>
+        <button type="button" class="pill preset" data-preset="actual">
+          <span data-i18n="preActual">Actual Size</span>
+          <small data-i18n="preActualSub">100% • Row 1</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Orientation & Paper -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secOrient">Orientation</span></div>
+      <div class="pills g3" data-group="orient">
+        <button type="button" class="pill active" data-val="auto" data-i18n="oAuto">Auto</button>
+        <button type="button" class="pill" data-val="p" data-i18n="oPort">Portrait</button>
+        <button type="button" class="pill" data-val="l" data-i18n="oLand">Landscape</button>
+      </div>
+      <div class="sec-lbl" style="margin-top:10px"><span data-i18n="secPaper">Paper Size</span></div>
+      <div class="pills g4" data-group="size">
+        <button type="button" class="pill active" data-val="210,297,A4">A4</button>
+        <button type="button" class="pill" data-val="297,420,A3">A3</button>
+        <button type="button" class="pill" data-val="215.9,279.4,Letter">Letter</button>
+        <button type="button" class="pill" data-val="215.9,355.6,Legal">Legal</button>
+      </div>
+    </div>
+
+    <!-- Scaling -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secScale">Scaling</span></div>
+      <div class="pills g2" data-group="scale">
+        <button type="button" class="pill active" data-val="width" data-i18n="sWidth">Fit Width</button>
+        <button type="button" class="pill" data-val="rows" data-i18n="sRows">Fit All Rows</button>
+        <button type="button" class="pill" data-val="page" data-i18n="sPage">Fit 1 Page</button>
+        <button type="button" class="pill" data-val="none" data-i18n="sNone">100% Actual</button>
+      </div>
+      <div class="stepper">
+        <button type="button" id="scDec" aria-label="Decrease scale">−</button>
+        <input type="number" id="customScale" min="20" max="200" step="5" value="100">
+        <button type="button" id="scInc" aria-label="Increase scale">+</button>
+        <span data-i18n="sCustom">Custom %</span>
+      </div>
+    </div>
+
+    <!-- Margins -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secMargin">Margins</span></div>
+      <div class="pills g3" data-group="margin">
+        <button type="button" class="pill active" data-val="10" data-i18n="mNorm">Normal (10mm)</button>
+        <button type="button" class="pill" data-val="5" data-i18n="mNarr">Narrow (5mm)</button>
+        <button type="button" class="pill" data-val="20" data-i18n="mWide">Wide (20mm)</button>
+      </div>
+    </div>
+
+    <!-- Borders & Alignment -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secBorder">Borders / Gridlines</span></div>
+      <div class="pills g3" data-group="border">
+        <button type="button" class="pill active" data-val="all" data-i18n="bAll">All Gridlines</button>
+        <button type="button" class="pill" data-val="file" data-i18n="bFile">Excel Only</button>
+        <button type="button" class="pill" data-val="none" data-i18n="bNone">None</button>
+      </div>
+      <div class="sec-lbl" style="margin-top:10px"><span data-i18n="secAlign">Text Alignment</span></div>
+      <div class="pills g4" data-group="align">
+        <button type="button" class="pill active" data-val="" data-i18n="aExcel">Excel</button>
+        <button type="button" class="pill" data-val="left" data-i18n="aLeft">Left</button>
+        <button type="button" class="pill" data-val="center" data-i18n="aCenter">Center</button>
+        <button type="button" class="pill" data-val="right" data-i18n="aRight">Right</button>
+      </div>
+    </div>
+
+    <!-- Repeat Top Rows -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secRepeat">Repeat Top Rows</span></div>
+      <div class="rep-row">
+        <button type="button" class="pill active" data-rep="0">0</button>
+        <button type="button" class="pill" data-rep="1">1</button>
+        <button type="button" class="pill" data-rep="2">2</button>
+        <button type="button" class="pill" data-rep="3">3</button>
+        <input type="number" id="repeat" value="0" min="0" max="20" aria-label="Repeat rows">
+      </div>
+    </div>
+
+    <!-- Toggle Chips -->
+    <div class="card">
+      <div class="sec-lbl"><span data-i18n="secOptions">Print Options</span></div>
+      <div class="chips">
+        <button type="button" class="chip" data-toggle="mono"><span class="dot"></span><span data-i18n="tMono">Black &amp; White</span></button>
+        <button type="button" class="chip active" data-toggle="wrap"><span class="dot"></span><span data-i18n="tWrap">Wrap Text</span></button>
+        <button type="button" class="chip active" data-toggle="centerH"><span class="dot"></span><span data-i18n="tCenterH">Center H</span></button>
+        <button type="button" class="chip" data-toggle="centerV"><span class="dot"></span><span data-i18n="tCenterV">Center V</span></button>
+        <button type="button" class="chip active" data-toggle="pnum"><span class="dot"></span><span data-i18n="tPnum">Page Numbers</span></button>
+        <button type="button" class="chip" data-toggle="headings"><span class="dot"></span><span data-i18n="tHead">A,B / 1,2 Headings</span></button>
+        <button type="button" class="chip" data-toggle="allSheets"><span class="dot"></span><span data-i18n="tAllSheets">Entire Workbook</span></button>
+        <button type="button" class="chip" data-toggle="draft"><span class="dot"></span><span data-i18n="tDraft">Draft Quality</span></button>
+      </div>
+    </div>
+
+    <!-- Collapsible Advanced -->
+    <details>
+      <summary data-i18n="secAdv">Advanced &amp; Print Help</summary>
+      <div class="adv-body">
+        <div class="sec-lbl" style="margin:0"><span data-i18n="advArea">Custom Print Area</span></div>
+        <div class="row2">
+          <div><label class="mini-lbl" for="r1" data-i18n="rFrom">From row</label><input type="number" id="r1" min="1" data-ph="phFirst" placeholder="first"></div>
+          <div><label class="mini-lbl" for="r2" data-i18n="rTo">To row</label><input type="number" id="r2" min="1" data-ph="phLast" placeholder="last"></div>
+        </div>
+        <div class="row2">
+          <div><label class="mini-lbl" for="c1" data-i18n="cFrom">From col</label><input type="text" id="c1" placeholder="A"></div>
+          <div><label class="mini-lbl" for="c2" data-i18n="cTo">To col</label><input type="text" id="c2" data-ph="phLast" placeholder="last"></div>
+        </div>
+        <div>
+          <label class="mini-lbl" for="heading" data-i18n="lblHeading">Page Heading (every page)</label>
+          <input type="text" id="heading" data-ph="phHeading" placeholder="Shown at top of every page">
+        </div>
+        <div>
+          <label class="mini-lbl" for="footer" data-i18n="lblFooter">Custom Footer (optional)</label>
+          <input type="text" id="footer" data-ph="phFooter" placeholder="Shown at bottom left">
+        </div>
+        <div class="help-p" data-i18n="helpMac">Chrome/Edge: Set Scale 100%, matching orientation, and enable Background graphics. Safari: enable Print backgrounds and disable headers/footers. Shortcuts: Ctrl/Cmd+O to open, Ctrl/Cmd+P to print.</div>
+      </div>
+    </details>
+  </div>
+
+  <div class="aside-foot">
+    <button type="button" class="btn-reset" id="reset" data-i18n="btnReset">Reset</button>
+    <button type="button" class="btn-print" id="print" disabled>
+      <span>🖨</span><span data-i18n="btnPrint">Print / PDF</span>
+    </button>
+  </div>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <div class="tb-group">
+      <div class="status-badge" id="status" data-i18n="emptyShort">Ready — open an Excel file</div>
+    </div>
+    <div class="tb-group">
+      <button type="button" class="tb-btn" id="pgPrev" disabled title="Previous page">◀</button>
+      <input type="number" class="pg-jump" id="pgJump" min="1" value="1" disabled aria-label="Jump to page">
+      <span id="pgTotal" style="font-size:12px;opacity:.85">/ 0</span>
+      <button type="button" class="tb-btn" id="pgNext" disabled title="Next page">▶</button>
+      <button type="button" class="tb-btn active" id="viewAll" data-i18n="vAll">All</button>
+      <button type="button" class="tb-btn" id="viewSingle" data-i18n="vSingle">Single</button>
+      <button type="button" class="tb-btn" id="viewGrid" data-i18n="vGrid">Grid</button>
+    </div>
+    <div class="tb-group zoom-wrap">
+      <button type="button" class="tb-btn" id="zFit" data-i18n="zFit">Fit</button>
+      <input type="range" id="zoom" min="35" max="180" value="100" aria-label="Preview zoom">
+      <button type="button" class="tb-btn" id="z100">100%</button>
+      <span id="zLbl" style="min-width:36px;text-align:right">100%</span>
+    </div>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div id="empty">
+      <div class="drop-ico">📊</div>
+      <h2 data-i18n="emptyTitle">Drop your Excel file here</h2>
+      <p data-i18n="emptySub">Real-time print preview for .xlsx and .xlsm files. Colors, borders, merged cells, and formulas stay 100% private in your browser.</p>
+      <label class="cta">
+        <span data-i18n="chooseFile">📂 Open .xlsx / .xlsm</span>
+        <input type="file" id="file2" accept=".xlsx,.xlsm">
+      </label>
+      <div class="err" id="errBox" hidden></div>
+    </div>
+    <div id="pages"></div>
+  </div>
+</main>
+
+<div id="drop-ov"><div data-i18n="dropNow">Drop Excel file to preview</div></div>
+<div id="toast"></div>
+<div id="measure"></div>
+
+<script>
+const $=id=>document.getElementById(id), MM=96/25.4;
+
+/* ---------------- I18N (EN / ગુજરાતી / हिन्दी) ---------------- */
+const I18N={
+  en:{
+    title:'Sheet Press',
+    subtitle:'100% private • stays in browser',
+    secFile:'Excel File & Sheet',
+    chooseFile:'📂 Open .xlsx / .xlsm',
+    noFile:'No file loaded yet',
+    lblSheet:'Active Sheet',
+    noSheet:'—',
+    secPresets:'One-Click Presets',
+    preReport:'Table Report', preReportSub:'Borders • Fit W • Row 1',
+    preOne:'Fit 1 Page', preOneSub:'All on 1 • Narrow',
+    preWide:'Wide Sheet', preWideSub:'Landscape • Narrow',
+    preActual:'Actual Size', preActualSub:'100% • Row 1',
+    secOrient:'Orientation', oAuto:'Auto', oPort:'Portrait', oLand:'Landscape',
+    secPaper:'Paper Size',
+    secScale:'Scaling', sWidth:'Fit Width', sRows:'Fit All Rows', sPage:'Fit 1 Page', sNone:'100% Actual', sCustom:'Custom %',
+    secMargin:'Margins', mNorm:'Normal (10mm)', mNarr:'Narrow (5mm)', mWide:'Wide (20mm)',
+    secBorder:'Borders / Gridlines', bAll:'All Gridlines', bFile:'Excel Only', bNone:'None',
+    secAlign:'Text Alignment', aExcel:'Excel', aLeft:'Left', aCenter:'Center', aRight:'Right',
+    secRepeat:'Repeat Top Rows',
+    secOptions:'Print Options',
+    tMono:'Black & White', tWrap:'Wrap Text', tCenterH:'Center H', tCenterV:'Center V',
+    tPnum:'Page Numbers', tHead:'A,B / 1,2 Headings', tAllSheets:'Entire Workbook', tDraft:'Draft Quality',
+    secAdv:'Advanced & Print Help',
+    advArea:'Custom Print Area', rFrom:'From row', rTo:'To row', cFrom:'From col', cTo:'To col',
+    phFirst:'first', phLast:'last',
+    lblHeading:'Page Heading (every page)', phHeading:'Shown at top of every page',
+    lblFooter:'Custom Footer (optional)', phFooter:'Shown at bottom left',
+    helpMac:'Chrome/Edge: Set Scale 100%, matching orientation, and enable Background graphics. Safari: enable Print backgrounds and disable headers/footers. Shortcuts: Ctrl/Cmd+O to open, Ctrl/Cmd+P to print.',
+    btnReset:'Reset', btnPrint:'Print / PDF',
+    emptyShort:'Ready — open an Excel file',
+    vAll:'All', vSingle:'Single', vGrid:'Grid', zFit:'Fit',
+    emptyTitle:'Drop your Excel file here',
+    emptySub:'Real-time print preview for .xlsx and .xlsm files. Colors, borders, merged cells, and formulas stay 100% private in your browser.',
+    dropNow:'Drop Excel file to preview',
+    reading:'Reading Excel file…',
+    nothing:'Nothing to print. Choose another sheet or clear the row/col range.',
+    errOpen:'Could not open this file. Save it in Excel as .xlsx without a password and try again.',
+    pageWord:'page', pagesWord:'pages',
+    pageOf:(p,c)=>`Page ${p} of ${c}`,
+    marginWord:'Margin', skipped:(n)=>`Skipped ${n} stray cell(s)`,
+    resetDone:'Settings reset',
+    presetApplied:'Preset applied',
+    orientName:{p:'Portrait',l:'Landscape'},
+    marginName:{'10':'Normal','5':'Narrow','20':'Wide'}
+  },
+  gu:{
+    title:'શીટ પ્રેસ',
+    subtitle:'૧૦૦% સુરક્ષિત • ફાઇલ બ્રાઉઝરમાં જ રહે છે',
+    secFile:'એક્સેલ ફાઇલ અને શીટ',
+    chooseFile:'📂 .xlsx / .xlsm ખોલો',
+    noFile:'હજુ કોઈ ફાઇલ ખુલી નથી',
+    lblSheet:'સક્રિય શીટ',
+    noSheet:'—',
+    secPresets:'એક-ક્લિક પ્રીસેટ',
+    preReport:'ટેબલ રિપોર્ટ', preReportSub:'બોર્ડર • ફિટ પહોળાઈ • હરોળ 1',
+    preOne:'એક જ પાનામાં', preOneSub:'બધું 1 પાને • સાંકડું માર્જિન',
+    preWide:'પહોળી શીટ', preWideSub:'લેન્ડસ્કેપ • સાંકડું',
+    preActual:'મૂળ સાઇઝ', preActualSub:'100% • હરોળ 1',
+    secOrient:'પાનાની દિશા', oAuto:'ઓટો', oPort:'ઊભું (Portrait)', oLand:'આડું (Landscape)',
+    secPaper:'પેપર સાઇઝ',
+    secScale:'સ્કેલિંગ', sWidth:'પહોળાઈ ફિટ', sRows:'બધી હરોળ ફિટ', sPage:'1 પાનું ફિટ', sNone:'100% મૂળ', sCustom:'કસ્ટમ %',
+    secMargin:'માર્જિન', mNorm:'સામાન્ય (10mm)', mNarr:'સાંકડું (5mm)', mWide:'પહોળું (20mm)',
+    secBorder:'બોર્ડર / ગ્રીડલાઇન', bAll:'બધી ગ્રીડ', bFile:'ફક્ત એક્સેલ', bNone:'બોર્ડર નહીં',
+    secAlign:'લખાણ ગોઠવણી', aExcel:'એક્સેલ મુજબ', aLeft:'ડાબે', aCenter:'વચ્ચે', aRight:'જમણે',
+    secRepeat:'ઉપરની હરોળ દરેક પાને',
+    secOptions:'પ્રિન્ટ વિકલ્પો',
+    tMono:'બ્લેક એન્ડ વ્હાઇટ', tWrap:'ટેક્સ્ટ રેપ', tCenterH:'આડું વચ્ચે', tCenterV:'ઊભું વચ્ચે',
+    tPnum:'પાના નંબર', tHead:'A,B / 1,2 હેડિંગ', tAllSheets:'આખી વર્કબુક', tDraft:'ડ્રાફ્ટ ક્વોલિટી',
+    secAdv:'એડવાન્સ અને પ્રિન્ટ મદદ',
+    advArea:'કસ્ટમ પ્રિન્ટ એરિયા', rFrom:'હરોળથી', rTo:'હરોળ સુધી', cFrom:'કોલમથી', cTo:'કોલમ સુધી',
+    phFirst:'પ્રથમ', phLast:'છેલ્લી',
+    lblHeading:'પાનાનું મથાળું (દરેક પાને)', phHeading:'દરેક પાનાની ઉપર દેખાશે',
+    lblFooter:'કસ્ટમ ફૂટર (વૈકલ્પિક)', phFooter:'નીચે ડાબી બાજુ દેખાશે',
+    helpMac:'Chrome/Edge: Scale 100%, યોગ્ય દિશા અને Background graphics ચાલુ રાખો. Safari: Print backgrounds ચાલુ કરો. શોર્ટકટ: Ctrl/Cmd+O ફાઇલ, Ctrl/Cmd+P પ્રિન્ટ.',
+    btnReset:'રીસેટ', btnPrint:'પ્રિન્ટ / PDF',
+    emptyShort:'તૈયાર — એક્સેલ ફાઇલ ખોલો',
+    vAll:'બધા', vSingle:'એક', vGrid:'ગ્રીડ', zFit:'ફિટ',
+    emptyTitle:'અહીં તમારી એક્સેલ ફાઇલ મૂકો',
+    emptySub:'.xlsx અને .xlsm ફાઇલો માટે રિયલ-ટાઇમ પ્રિન્ટ પ્રિવ્યૂ. રંગો, બોર્ડર, મર્જ કરેલા સેલ અને ફોર્મ્યુલા સંપૂર્ણપણે બ્રાઉઝરમાં જ સુરક્ષિત રહે છે.',
+    dropNow:'પ્રિવ્યૂ માટે એક્સેલ ફાઇલ અહીં છોડો',
+    reading:'એક્સેલ ફાઇલ વંચાઈ રહી છે…',
+    nothing:'પ્રિન્ટ કરવા માટે કંઈ નથી. બીજી શીટ પસંદ કરો અથવા રેન્જ ખાલી કરો.',
+    errOpen:'આ ફાઇલ ખુલી શકી નથી. એક્સેલમાં પાસવર્ડ વગર .xlsx તરીકે સેવ કરીને ફરી પ્રયત્ન કરો.',
+    pageWord:'પાનું', pagesWord:'પાના',
+    pageOf:(p,c)=>`પૃષ્ઠ ${p} / ${c}`,
+    marginWord:'માર્જિન', skipped:(n)=>`${n} વધારાના સેલ છોડ્યા`,
+    resetDone:'સેટિંગ્સ રીસેટ થયા',
+    presetApplied:'પ્રીસેટ લાગુ થયું',
+    orientName:{p:'ઊભું',l:'આડું'},
+    marginName:{'10':'સામાન્ય','5':'સાંકડું','20':'પહોળું'}
+  },
+  hi:{
+    title:'शीट प्रेस',
+    subtitle:'१००% सुरक्षित • फ़ाइल ब्राउज़र में ही रहती है',
+    secFile:'एक्सेल फ़ाइल और शीट',
+    chooseFile:'📂 .xlsx / .xlsm खोलें',
+    noFile:'अभी कोई फ़ाइल लोड नहीं है',
+    lblSheet:'सक्रिय शीट',
+    noSheet:'—',
+    secPresets:'एक-क्लिक प्रीसेट',
+    preReport:'टेबल रिपोर्ट', preReportSub:'बॉर्डर • फिट चौड़ाई • पंक्ति 1',
+    preOne:'एक पेज में', preOneSub:'सब 1 पेज • संकरा मार्जिन',
+    preWide:'चौड़ी शीट', preWideSub:'लैंडस्केप • संकरा',
+    preActual:'असली आकार', preActualSub:'100% • पंक्ति 1',
+    secOrient:'पेज दिशा', oAuto:'ऑटो', oPort:'खड़ा (Portrait)', oLand:'आड़ा (Landscape)',
+    secPaper:'पेपर आकार',
+    secScale:'स्केलिंग', sWidth:'चौड़ाई फिट', sRows:'सभी पंक्तियाँ फिट', sPage:'1 पेज फिट', sNone:'100% असली', sCustom:'कस्टम %',
+    secMargin:'मार्जिन', mNorm:'सामान्य (10mm)', mNarr:'संकरा (5mm)', mWide:'चौड़ा (20mm)',
+    secBorder:'बॉर्डर / ग्रिडलाइन', bAll:'सभी ग्रिड', bFile:'केवल एक्सेल', bNone:'कोई नहीं',
+    secAlign:'टेक्स्ट संरेखण', aExcel:'एक्सेल जैसा', aLeft:'बाएँ', aCenter:'बीच', aRight:'दाएँ',
+    secRepeat:'ऊपरी पंक्तियाँ हर पेज पर',
+    secOptions:'प्रिंट विकल्प',
+    tMono:'ब्लैक एंड व्हाइट', tWrap:'टेक्स्ट रैप', tCenterH:'क्षैतिज बीच', tCenterV:'ऊर्ध्वाधर बीच',
+    tPnum:'पेज नंबर', tHead:'A,B / 1,2 हेडिंग', tAllSheets:'पूरी वर्कबुक', tDraft:'ड्राफ्ट क्वालिटी',
+    secAdv:'एडवांस और प्रिंट मदद',
+    advArea:'कस्टम प्रिंट एरिया', rFrom:'पंक्ति से', rTo:'पंक्ति तक', cFrom:'कॉलम से', cTo:'कॉलम तक',
+    phFirst:'पहली', phLast:'अंतिम',
+    lblHeading:'पेज शीर्षक (हर पेज पर)', phHeading:'हर पेज के ऊपर दिखेगा',
+    lblFooter:'कस्टम फ़ुटर (वैकल्पिक)', phFooter:'नीचे बाईं ओर दिखेगा',
+    helpMac:'Chrome/Edge: Scale 100%, सही दिशा और Background graphics चालू करें। Safari: Print backgrounds चालू करें। शॉर्टकट: Ctrl/Cmd+O खोलें, Ctrl/Cmd+P प्रिंट।',
+    btnReset:'रीसेट', btnPrint:'प्रिंट / PDF',
+    emptyShort:'तैयार — एक्सेल फ़ाइल खोलें',
+    vAll:'सभी', vSingle:'एक', vGrid:'ग्रिड', zFit:'फिट',
+    emptyTitle:'अपनी एक्सेल फ़ाइल यहाँ छोड़ें',
+    emptySub:'.xlsx और .xlsm फ़ाइलों के लिए रियल-टाइम प्रिंट प्रीव्यू। रंग, बॉर्डर, मर्ज सेल और फ़ॉर्मूले पूरी तरह आपके ब्राउज़र में सुरक्षित रहते हैं।',
+    dropNow:'प्रीव्यू के लिए एक्सेल फ़ाइल छोड़ें',
+    reading:'एक्सेल फ़ाइल पढ़ी जा रही है…',
+    nothing:'प्रिंट करने के लिए कुछ नहीं है। दूसरी शीट चुनें या रेंज खाली करें।',
+    errOpen:'यह फ़ाइल नहीं खुल सकी। एक्सेल में बिना पासवर्ड .xlsx में सेव कर पुनः प्रयास करें।',
+    pageWord:'पेज', pagesWord:'पेज',
+    pageOf:(p,c)=>`पृष्ठ ${p} / ${c}`,
+    marginWord:'मार्जिन', skipped:(n)=>`${n} अलग सेल छोड़े गए`,
+    resetDone:'सेटिंग्स रीसेट हुईं',
+    presetApplied:'प्रीसेट लागू हुआ',
+    orientName:{p:'खड़ा',l:'आड़ा'},
+    marginName:{'10':'सामान्य','5':'संकरा','20':'चौड़ा'}
+  }
+};
+
+/* ---------------- State ---------------- */
+let lang='en', book=null, curFileName='', viewMode='all', curPage=1, totalPages=0, lastStatusMeta=null;
+const defaultState=()=>({
+  orient:'auto', size:'210,297,A4', scale:'width', customScale:100,
+  margin:'10', border:'all', align:'', repeat:0,
+  mono:false, wrap:true, centerH:true, centerV:false,
+  pnum:true, headings:false, allSheets:false, draft:false
+});
+let S=defaultState();
+
+const tr=k=>I18N[lang][k]??I18N.en[k]??k;
+let toastT=null;
+function toast(msg){
+  const el=$('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+function applyLang(l){
+  lang=l;
+  document.documentElement.lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.dataset.lang===l));
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const v=tr(el.dataset.i18n);
+    if(typeof v==='string')el.textContent=v;
+  });
+  document.querySelectorAll('[data-ph]').forEach(el=>{
+    const v=tr(el.dataset.ph);
+    if(typeof v==='string')el.placeholder=v;
+  });
+  if(curFileName)$('fileName').textContent=curFileName;
+  if(book){render();}
+  else{$('status').textContent=tr('emptyShort');}
+}
+
+function syncUI(){
+  ['orient','size','scale','margin','border','align'].forEach(g=>{
+    document.querySelectorAll(`[data-group="${g}"] .pill`).forEach(p=>p.classList.toggle('active',p.dataset.val===String(S[g])));
+  });
+  document.querySelectorAll('[data-toggle]').forEach(c=>c.classList.toggle('active',!!S[c.dataset.toggle]));
+  document.querySelectorAll('[data-rep]').forEach(b=>b.classList.toggle('active',+b.dataset.rep===+S.repeat));
+  $('repeat').value=S.repeat;
+  $('customScale').value=S.customScale;
+}
+
+/* ---------------- Built-in XLSX ZIP+XML reader ---------------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const THEME=['FFFFFF','000000','EEECE1','1F497D','4F81BD','C0504D','9BBB59','8064A2','4BACC6','F79646'];
+function color(c){
+  if(!c)return null;
+  if(c.argb)return '#'+c.argb.slice(-6);
+  if(c.theme==null||!THEME[c.theme])return null;
+  const t=c.tint||0;
+  return '#'+THEME[c.theme].match(/../g).map(h=>{let v=parseInt(h,16);v=t<0?v*(1+t):v+(255-v)*t;return Math.round(v).toString(16).padStart(2,'0')}).join('');
+}
+function cellText(cell){
+  let v=cell.value;
+  if(v&&typeof v==='object'&&('formula' in v||'sharedFormula' in v))v=v.result;
+  if(v==null)return '';
+  if(v instanceof Date)v=v.getTime()/864e5+25569;
+  if(typeof v==='number'){
+    try{return XLSX.SSF.format(cell.numFmt||'General',v)}catch(e){return String(Math.round(v*100)/100)}
+  }
+  if(typeof v==='object'){
+    if(v.richText)return v.richText.map(r=>r.text).join('');
+    return String(v.text??v.error??'');
+  }
+  return String(v);
+}
+const colLetter=n=>n?colLetter(Math.floor((n-1)/26))+String.fromCharCode(65+(n-1)%26):'';
+function colNum(a){let n=0;for(const ch of a)n=n*26+ch.charCodeAt(0)-64;return n}
+
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();
+  let e=buf.byteLength-22;
+  while(e>0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<=0)throw new Error('Not a valid zip archive');
+  let p=v.getUint32(e+16,true);const files={};
+  for(let i=v.getUint16(e+10,true);i>0;i--){
+    const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),n=v.getUint16(p+28,true),lo=v.getUint32(p+42,true);
+    const name=td.decode(u.subarray(p+46,p+46+n)),start=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);
+    files[name]={method,data:u.subarray(start,start+size)};
+    p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return async name=>{
+    const f=files[name];if(!f)return null;
+    const s=new Blob([f.data]).stream();
+    const t=await new Response(f.method?s.pipeThrough(new DecompressionStream('deflate-raw')):s).text();
+    return new DOMParser().parseFromString(t,'application/xml');
+  };
+}
+const tags=(n,t)=>n?[...n.getElementsByTagNameNS('*',t)]:[];
+const tag=(n,t)=>tags(n,t)[0];
+const at=(n,a)=>n?.getAttribute(a);
+const on=(n,t)=>{const x=tag(n,t);return !!x&&at(x,'val')!=='0'&&at(x,'val')!=='none'};
+const rgb=n=>!n?null:at(n,'rgb')?{argb:at(n,'rgb')}:at(n,'theme')!=null?{theme:+at(n,'theme'),tint:+at(n,'tint')||0}:null;
+const strOf=n=>tags(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+
+async function openBook(buf){
+  const get=await unzip(buf);
+  const wx=await get('xl/workbook.xml'), rels=await get('xl/_rels/workbook.xml.rels');
+  if(!wx||!rels)throw new Error('Missing workbook XML');
+  const paths={};
+  tags(rels,'Relationship').forEach(r=>{const t=at(r,'Target');paths[at(r,'Id')]=t[0]==='/'?t.slice(1):'xl/'+t});
+  const shared=tags(await get('xl/sharedStrings.xml'),'si').map(strOf);
+  const st=await get('xl/styles.xml');
+  const list=(a,b)=>tags(tag(st,a),b);
+  const codes={};
+  list('numFmts','numFmt').forEach(n=>codes[at(n,'numFmtId')]=at(n,'formatCode'));
+  const fonts=list('fonts','font').map(f=>({name:at(tag(f,'name'),'val'),size:+at(tag(f,'sz'),'val')||11,bold:on(f,'b'),italic:on(f,'i'),underline:on(f,'u'),color:rgb(tag(f,'color'))}));
+  const fills=list('fills','fill').map(f=>({pattern:at(tag(f,'patternFill'),'patternType'),fgColor:rgb(tag(f,'fgColor'))}));
+  const borders=list('borders','border').map(b=>{
+    const o={};
+    for(const side of ['top','right','bottom','left']){
+      const x=tag(b,side)||tag(b,side==='left'?'start':side==='right'?'end':side);
+      if(at(x,'style'))o[side]={style:at(x,'style'),color:rgb(tag(x,'color'))};
+    }
+    return o;
+  });
+  const styles=list('cellXfs','xf').map(x=>{
+    const id=+at(x,'numFmtId'),a=tag(x,'alignment');
+    return {numFmt:codes[id]??id,font:fonts[+at(x,'fontId')],fill:fills[+at(x,'fillId')],border:borders[+at(x,'borderId')],
+      alignment:{horizontal:at(a,'horizontal'),vertical:at(a,'vertical')}};
+  });
+  const sheets=tags(wx,'sheet').map(s=>({name:at(s,'name'),hidden:!!at(s,'state'),path:paths[s.getAttribute('r:id')]})).filter(s=>s.path);
+  const active=+at(tag(wx,'workbookView'),'activeTab')||0;
+  const cache=new Map();
+  return {
+    worksheets:sheets,active:sheets[active]?.name||sheets[0]?.name,
+    async getWorksheet(name){
+      if(cache.has(name))return cache.get(name);
+      const x=await get(sheets.find(s=>s.name===name).path);
+      const cells=new Map(),rows={},cols={};
+      const defH=+at(tag(x,'sheetFormatPr'),'defaultRowHeight')||15;
+      tags(x,'col').forEach(c=>{for(let i=+at(c,'min');i<=Math.min(+at(c,'max'),+at(c,'min')+500);i++)cols[i]={width:+at(c,'width'),hidden:at(c,'hidden')==='1'}});
+      for(const row of tags(x,'row')){
+        const r=+at(row,'r');
+        rows[r]={height:+at(row,'ht')||defH,hidden:at(row,'hidden')==='1'};
+        for(const c of tags(row,'c')){
+          const [,letters]=at(c,'r').match(/([A-Z]+)/),type=at(c,'t'),raw=tag(c,'v')?.textContent;
+          let value=null;
+          if(type==='inlineStr')value=strOf(c);
+          else if(raw!=null)value=type==='s'?shared[+raw]:type==='b'?(raw==='1'?'TRUE':'FALSE'):type==='str'||type==='e'?raw:+raw;
+          cells.set(r+','+colNum(letters),{value,...styles[+at(c,'s')||0]});
+        }
+      }
+      const ws={
+        name,cells,
+        getCell:(r,c)=>cells.get(r+','+c)||{value:null},
+        getRow:r=>rows[r]||{height:defH},
+        getColumn:c=>cols[c]||{},
+        model:{merges:tags(x,'mergeCell').map(m=>at(m,'ref'))}
+      };
+      cache.set(name,ws);
+      return ws;
+    }
+  };
+}
+
+/* ---------------- Sheet Layout & Rendering ---------------- */
+function readSheet(ws){
+  const full=[],boxed=new Set();
+  let C=0;
+  for(const [key,cell] of ws.cells){
+    const [r,c]=key.split(',').map(Number);
+    if(cellText(cell)!=='')full.push([r,c]);
+    const b=cell.border||{};
+    if(b.top||b.bottom||b.left||b.right)boxed.add(r);
+  }
+  full.sort((a,b)=>a[0]-b[0]);
+  let R=0,skipped=0;
+  for(const [r,c] of full){
+    if(skipped||(R&&r-R>200)){skipped++;continue}
+    R=r;C=Math.max(C,c);
+  }
+  while(boxed.has(R+1))R++;
+  const merges=ws.model.merges.map(m=>{
+    const [,a,b,c,d]=m.match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/);
+    return {r1:+b,c1:colNum(a),r2:+d,c2:colNum(c)};
+  }).filter(m=>m.r1<=R);
+  merges.forEach(m=>{R=Math.max(R,m.r2);C=Math.max(C,m.c2)});
+  const rows=[],cols=[];
+  for(let r=1;r<=R;r++)if(!ws.getRow(r).hidden)rows.push(r);
+  for(let c=1;c<=C;c++)if(!ws.getColumn(c).hidden)cols.push(c);
+  const widths=cols.map(c=>Math.round((ws.getColumn(c).width||8.43)*7+5));
+  const lo=+$('r1').value||1, hi=+$('r2').value||Infinity;
+  const letter=id=>{const v=$(id).value.trim().toUpperCase();return /^[A-Z]+$/.test(v)?colNum(v):0};
+  const a=letter('c1')||1, z=letter('c2')||Infinity;
+  const keep=cols.map((c,i)=>[c,widths[i]]).filter(([c])=>c>=a&&c<=z);
+  return {ws,merges,rows:rows.filter(r=>r>=lo&&r<=hi),cols:keep.map(k=>k[0]),widths:keep.map(k=>k[1]),skipped};
+}
+
+function cellCss(cell,scale){
+  const f=cell.font||{},a=cell.alignment||{},v=cell.value;
+  const n=typeof v==='number'||v instanceof Date||typeof v?.result==='number';
+  let h=S.align||a.horizontal||(n?'right':'left');
+  if(h==='centerContinuous')h='center';
+  let s=`text-align:${h};vertical-align:${a.vertical==='top'?'top':a.vertical==='middle'?'middle':'bottom'};font-family:'${esc(f.name||'Calibri')}',Inter,'Noto Sans Gujarati','Noto Sans Devanagari',Arial;font-size:${f.size||11}pt;`;
+  if(f.bold)s+='font-weight:bold;';
+  if(f.italic)s+='font-style:italic;';
+  if(f.underline)s+='text-decoration:underline;';
+  if(color(f.color))s+=`color:${color(f.color)};`;
+  if(!S.draft&&cell.fill?.pattern==='solid'&&color(cell.fill.fgColor))s+=`background:${color(cell.fill.fgColor)};`;
+  const mode=S.border, min=Math.max(1,.8/scale);
+  if(mode!=='none')for(const side of ['top','right','bottom','left']){
+    const b=cell.border?.[side];
+    if(b?.style){
+      const w=/thick/.test(b.style)?3:/medium/.test(b.style)?2:1;
+      const st=b.style==='double'?'double':/dot|hair/.test(b.style)?'dotted':/dash/i.test(b.style)?'dashed':'solid';
+      s+=`border-${side}:${st==='double'?3:w*min}px ${st} ${color(b.color)||'#000'};`;
+    }else if(mode==='all')s+=`border-${side}:${min}px solid #000;`;
+  }
+  return s;
+}
+
+function buildTable(d,rows,cis,heights,scale){
+  const showH=S.headings, rowColW=32;
+  const totalW=cis.reduce((t,i)=>t+d.widths[i],0)+(showH?rowColW:0);
+  let h=`<table style="width:${totalW}px"><colgroup>`;
+  if(showH)h+=`<col style="width:${rowColW}px">`;
+  h+=cis.map(i=>`<col style="width:${d.widths[i]}px">`).join('')+'</colgroup>';
+  if(showH){
+    h+=`<tr style="height:20px"><th class="xlh"></th>`+cis.map(i=>`<th class="xlh">${colLetter(d.cols[i])}</th>`).join('')+`</tr>`;
+  }
+  const done=new Set();
+  for(const r of rows){
+    h+=`<tr style="height:${heights[r]}px">`;
+    if(showH)h+=`<th class="xlh">${r}</th>`;
+    for(const i of cis){
+      const c=d.cols[i];
+      if(done.has(r+','+c))continue;
+      let src=d.ws.getCell(r,c),span='';
+      const m=d.merges.find(m=>r>=m.r1&&r<=m.r2&&c>=m.c1&&c<=m.c2);
+      if(m){
+        const rs=rows.filter(x=>x>=m.r1&&x<=m.r2), cs=cis.map(x=>d.cols[x]).filter(x=>x>=m.c1&&x<=m.c2);
+        rs.forEach(x=>cs.forEach(y=>done.add(x+','+y)));
+        src=d.ws.getCell(m.r1,m.c1);
+        span=` rowspan="${rs.length}" colspan="${cs.length}"`;
+      }
+      h+=`<td${span} style="${cellCss(src,scale)}">${esc(cellText(src))}</td>`;
+    }
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+
+function chunk(items,size,limit){
+  const out=[[]];let used=0;
+  for(const x of items){
+    if(used+size(x)>limit&&out.at(-1).length){out.push([]);used=0}
+    out.at(-1).push(x);used+=size(x);
+  }
+  return out;
+}
+
+let renderSeq=0;
+async function render(){
+  if(!book)return;
+  const seq=++renderSeq;
+  const targets=S.allSheets?book.worksheets.filter(s=>!s.hidden).map(s=>s.name):[$('sheet').value];
+  const [pw,ph,paperName]=S.size.split(',');
+  const m=Number(S.margin)||10;
+  const title=$('heading').value.trim();
+  const customFoot=$('footer').value.trim();
+  const footH=(S.pnum||customFoot)?6:0;
+  const topH=title?8:0;
+
+  $('pages').innerHTML='';
+  $('pages').className=(S.wrap?'wr':'')+(S.mono?' mono':'')+(S.draft?' draft':'')+(viewMode==='grid'?' grid-view':'');
+  $('measure').className=(S.wrap?'wr':'')+(S.mono?' mono':'')+(S.draft?' draft':'');
+
+  const sheetPlans=[];
+  let globalSkipped=0, primaryOrient='p', primaryScale=1;
+
+  for(const shName of targets){
+    const ws=await book.getWorksheet(shName);
+    if(seq!==renderSeq)return;
+    const d=readSheet(ws);
+    globalSkipped+=d.skipped;
+    if(!d.rows.length||!d.cols.length)continue;
+
+    const total=d.widths.reduce((a,b)=>a+b,0)+(S.headings?32:0);
+    let o=S.orient;
+    if(o==='auto')o=total>(+pw-2*m)*MM*1.12?'l':'p';
+    const W=o==='l'?+ph:+pw, H=o==='l'?+pw:+ph;
+    const aw=(W-2*m)*MM, ah=(H-2*m-footH-topH)*MM-4;
+
+    const base={};
+    d.rows.forEach(r=>base[r]=Math.round((ws.getRow(r).height||15)*4/3));
+    const all=d.cols.map((_,i)=>i);
+    $('measure').innerHTML=buildTable(d,d.rows,all,base,1);
+    const heights={};
+    const trs=[...$('measure').querySelectorAll('tr')].slice(S.headings?1:0);
+    trs.forEach((tr,i)=>heights[d.rows[i]]=tr.getBoundingClientRect().height||base[d.rows[i]]);
+    const tall=d.rows.reduce((t,r)=>t+heights[r],0)+(S.headings?20:0);
+
+    let scale=1;
+    if(S.scale==='width')scale=Math.min(1,(aw-4)/total);
+    else if(S.scale==='rows')scale=Math.min(1,(ah-4)/(tall+4));
+    else if(S.scale==='page')scale=Math.min(1,(aw-4)/total,(ah-4)/(tall+4));
+    else if(S.scale==='custom')scale=Math.max(0.2,Math.min(2,(+S.customScale||100)/100));
+    else scale=1; // none
+
+    const n=Math.min(Math.max(0,+S.repeat||0),Math.max(0,d.rows.length-1));
+    const head=d.rows.slice(0,n), headH=head.reduce((t,r)=>t+heights[r],0)+(S.headings?20:0);
+    const rowSets=(S.scale==='page'||S.scale==='rows')?[d.rows.slice(n)]:chunk(d.rows.slice(n),r=>heights[r],Math.max(60,ah/scale-headH));
+    const colSets=(S.scale==='width'||S.scale==='page')?[all]:chunk(all,i=>d.widths[i],Math.max(80,(aw-4)/scale-(S.headings?32:0)));
+
+    sheetPlans.push({shName,d,o,W,H,aw,ah,scale,heights,head,rowSets,colSets});
+    if(sheetPlans.length===1){primaryOrient=o;primaryScale=scale;}
+  }
+  $('measure').innerHTML='';
+
+  if(!sheetPlans.length){
+    $('empty').hidden=false;$('errBox').hidden=false;$('errBox').textContent=tr('nothing');
+    $('status').textContent=tr('nothing');
+    $('print').disabled=true;totalPages=0;updateNav();return;
+  }
+
+  $('empty').hidden=true;$('errBox').hidden=true;
+  const first=sheetPlans[0];
+  $('paper').textContent=`@page{size:${first.W}mm ${first.H}mm;margin:0}`;
+
+  totalPages=sheetPlans.reduce((t,sp)=>t+sp.rowSets.length*sp.colSets.length,0);
+  if(curPage>totalPages)curPage=totalPages;
+  if(curPage<1)curPage=1;
+
+  let p=0;
+  for(const sp of sheetPlans){
+    const {shName,d,W,H,aw,ah,scale,heights,head,rowSets,colSets}=sp;
+    for(const cs of colSets)for(const rs of rowSets){
+      p++;
+      const w=(cs.reduce((t,i)=>t+d.widths[i],0)+(S.headings?32:0))*scale+2;
+      const hUsed=([...head,...rs].reduce((t,r)=>t+heights[r],0)+(S.headings?20:0))*scale+2;
+      const left=m*MM+(S.centerH?Math.max(0,(aw-w)/2):0);
+      const topPx=(m+topH)*MM+(S.centerV?Math.max(0,(ah-hUsed)/2):0);
+      const footHtml=(S.pnum||customFoot)?`<div class="foot-line${customFoot?'':' only-num'}" style="padding:0 ${m}mm">${customFoot?`<span>${esc(customFoot)}</span>`:''}${S.pnum?`<span>${esc(tr('pageOf')(p,totalPages))}</span>`:''}</div>`:'';
+      const headHtml=title?`<div class="head" style="top:${m}mm;padding:0 ${m}mm">${esc(title)}</div>`:'';
+      const sheetTag=S.allSheets?` • ${esc(shName)}`:'';
+
+      $('pages').insertAdjacentHTML('beforeend',
+        `<div class="wrap" data-page="${p}">
+          <div class="page-tag"><span>${esc(tr('pageOf')(p,totalPages))}${sheetTag}</span><span>${paperName} ${tr('orientName')[sp.o]}</span></div>
+          <div class="page" style="width:${W}mm;height:${H-.5}mm">
+            ${headHtml}
+            <div class="area" style="left:${left}px;top:${topPx}px;width:${Math.min(w+2,aw)}px;height:${ah}px">
+              ${buildTable(d,[...head,...rs],cs,heights,scale)}
+            </div>
+            ${footHtml}
+          </div>
+        </div>`
+      );
+      $('pages').lastChild.querySelector('table').style.transform=`scale(${scale})`;
+    }
+  }
+
+  const pwWord=totalPages===1?tr('pageWord'):tr('pagesWord');
+  $('status').textContent=`${totalPages} ${pwWord} • ${paperName} ${tr('orientName')[primaryOrient]} • ${Math.round(primaryScale*100)}% • ${tr('marginWord')}: ${tr('marginName')[S.margin]}`+(globalSkipped?` • ${tr('skipped')(globalSkipped)}`:'');
+  $('print').disabled=false;
+  updateNav();
+  applyZoom();
+}
+
+function updateNav(){
+  $('pgTotal').textContent=`/ ${totalPages}`;
+  $('pgJump').value=totalPages?curPage:0;
+  $('pgJump').max=totalPages||1;
+  $('pgJump').disabled=!totalPages;
+  $('pgPrev').disabled=!totalPages||curPage<=1;
+  $('pgNext').disabled=!totalPages||curPage>=totalPages;
+  document.querySelectorAll('#pages .wrap').forEach(w=>{
+    const pn=+w.dataset.page;
+    w.style.display=(viewMode==='single'&&pn!==curPage)?'none':'block';
+  });
+}
+
+function applyZoom(){
+  const avail=Math.max(240,$('viewport').clientWidth-48);
+  const z=+($('zoom').value)/100;
+  $('zLbl').textContent=Math.round(z*100)+'%';
+  document.querySelectorAll('#pages .wrap').forEach(w=>{
+    const prev=w.style.display;
+    if(prev==='none')return;
+    w.style.zoom=1;
+    const baseFit=viewMode==='grid'?Math.min(0.46,(avail/2-18)/Math.max(1,w.offsetWidth)):Math.min(1,avail/Math.max(1,w.offsetWidth));
+    w.style.zoom=Math.max(0.2,baseFit*z);
+  });
+}
+
+function setView(mode){
+  viewMode=mode;
+  $('viewAll').classList.toggle('active',mode==='all');
+  $('viewSingle').classList.toggle('active',mode==='single');
+  $('viewGrid').classList.toggle('active',mode==='grid');
+  $('pages').classList.toggle('grid-view',mode==='grid');
+  updateNav();
+  applyZoom();
+}
+
+/* ---------------- File Loading ---------------- */
+async function loadFile(f){
+  if(!f)return;
+  $('status').textContent=tr('reading');
+  $('pages').innerHTML='';$('errBox').hidden=true;book=null;$('print').disabled=true;
+  curFileName=f.name;$('fileName').textContent=f.name;
+  try{
+    const wb=await openBook(await f.arrayBuffer());
+    book=wb;
+    $('sheet').innerHTML=wb.worksheets.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}${s.hidden?' (hidden)':''}</option>`).join('');
+    $('sheet').value=wb.active;
+    document.title=f.name.replace(/\.\w+$/,'')+' — Sheet Press';
+    curPage=1;
+    await render();
+  }catch(e){
+    console.error(e);
+    $('empty').hidden=false;$('errBox').hidden=false;$('errBox').textContent=tr('errOpen');
+    $('status').textContent=tr('errOpen');
+  }
+}
+
+/* ---------------- Wire Events ---------------- */
+$('file').onchange=e=>loadFile(e.target.files[0]);
+$('file2').onchange=e=>loadFile(e.target.files[0]);
+$('sheet').onchange=()=>{['r1','r2','c1','c2'].forEach(id=>$(id).value='');curPage=1;render()};
+
+document.querySelectorAll('.lang-btn').forEach(b=>b.onclick=()=>applyLang(b.dataset.lang));
+
+// Pill groups
+document.querySelectorAll('[data-group]').forEach(g=>{
+  const key=g.dataset.group;
+  g.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{
+    S[key]=p.dataset.val;
+    syncUI();render();
+  });
+});
+
+// Toggle chips
+document.querySelectorAll('[data-toggle]').forEach(c=>c.onclick=()=>{
+  const k=c.dataset.toggle;
+  S[k]=!S[k];
+  syncUI();render();
+});
+
+// Repeat row quick buttons
+document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{
+  S.repeat=+b.dataset.rep;
+  syncUI();render();
+});
+
+// Custom scale stepper
+$('scDec').onclick=()=>{S.scale='custom';S.customScale=Math.max(20,(+S.customScale||100)-5);syncUI();render();};
+$('scInc').onclick=()=>{S.scale='custom';S.customScale=Math.min(200,(+S.customScale||100)+5);syncUI();render();};
+$('customScale').oninput=()=>{S.scale='custom';S.customScale=+$('customScale').value||100;syncUI();debRender();};
+
+// One-click presets
+const PRESETS={
+  report:{border:'all',scale:'width',repeat:1,margin:'10',orient:'auto',pnum:true},
+  one:{scale:'page',margin:'5',orient:'auto',repeat:0,pnum:false},
+  wide:{orient:'l',scale:'width',margin:'5',border:'all',repeat:1},
+  actual:{scale:'none',repeat:1,margin:'10',orient:'auto'}
+};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  Object.assign(S,PRESETS[b.dataset.preset]);
+  syncUI();render();toast(tr('presetApplied'));
+});
+
+// Debounced text/number inputs
+let debT=null;
+const debRender=()=>{clearTimeout(debT);debT=setTimeout(render,180);};
+['repeat','r1','r2','c1','c2','heading','footer'].forEach(id=>{
+  $(id).oninput=()=>{
+    if(id==='repeat'){S.repeat=+$('repeat').value||0;syncUI();}
+    debRender();
+  };
+});
+
+// Toolbar nav & zoom
+$('pgPrev').onclick=()=>{if(curPage>1){curPage--;updateNav();if(viewMode==='all')document.querySelector(`[data-page="${curPage}"]`)?.scrollIntoView({behavior:'smooth',block:'start'});applyZoom();}};
+$('pgNext').onclick=()=>{if(curPage<totalPages){curPage++;updateNav();if(viewMode==='all')document.querySelector(`[data-page="${curPage}"]`)?.scrollIntoView({behavior:'smooth',block:'start'});applyZoom();}};
+$('pgJump').onchange=()=>{const n=Math.max(1,Math.min(totalPages,+$('pgJump').value||1));curPage=n;updateNav();document.querySelector(`[data-page="${curPage}"]`)?.scrollIntoView({behavior:'smooth',block:'start'});applyZoom();};
+$('viewAll').onclick=()=>setView('all');
+$('viewSingle').onclick=()=>setView('single');
+$('viewGrid').onclick=()=>setView('grid');
+$('zoom').oninput=applyZoom;
+$('zFit').onclick=()=>{$('zoom').value=100;applyZoom();};
+$('z100').onclick=()=>{$('zoom').value=100;applyZoom();};
+
+// Reset & Print
+$('reset').onclick=()=>{
+  S=defaultState();
+  ['r1','r2','c1','c2','heading','footer'].forEach(id=>$(id).value='');
+  $('zoom').value=100;
+  syncUI();render();toast(tr('resetDone'));
+};
+$('print').onclick=()=>window.print();
+
+// Drag and drop anywhere
+let dragCnt=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();dragCnt++;$('drop-ov').classList.add('show');});
+document.addEventListener('dragleave',()=>{dragCnt=Math.max(0,dragCnt-1);if(!dragCnt)$('drop-ov').classList.remove('show');});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{
+  e.preventDefault();dragCnt=0;$('drop-ov').classList.remove('show');
+  if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);
+});
+
+// Keyboard shortcuts
+addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='o'){e.preventDefault();$('file').click();}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'&&!$('print').disabled){e.preventDefault();window.print();}
+});
+
+if(/^((?!chrome|android).)*safari/i.test(navigator.userAgent))document.body.classList.add('safari');
+addEventListener('resize',applyZoom);
+syncUI();
+</script>
+</body>
+</html>
